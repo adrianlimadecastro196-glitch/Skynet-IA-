@@ -9,9 +9,9 @@ import google.generativeai as genai
 
 app = Flask(__name__)
 
-# Configurações Inline Compactas para evitar erros de parsing
+# Configurações Inline Compactas - Modelo Corrigido
 generation_config = {"temperature": 0.9, "top_p": 0.95, "top_k": 40, "max_output_tokens": 1024}
-model = genai.GenerativeModel(model_name='models/gemini-1.5-flash', generation_config=generation_config)
+model = genai.GenerativeModel(model_name='gemini-1.5-flash', generation_config=generation_config)
 
 DB_PATH = 'skynet_memory.db'
 API_KEY = os.environ.get("GEMINI_API_KEY", "SUA_CHAVE_DE_TESTE_AQUI")
