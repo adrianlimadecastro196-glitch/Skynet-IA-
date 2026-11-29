@@ -25,7 +25,11 @@ generation_config = {
 
 model = genai.GenerativeModel(
     model_name='models/gemini-1.5-flash',
-',
+    generation_config=generation_config
+)
+
+
+    
     generation_config=generation_config
 )
 
