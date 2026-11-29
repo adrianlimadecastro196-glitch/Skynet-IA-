@@ -1,4 +1,4 @@
-cat << 'FIM_SKYNET' > skynet_v4.py
+
 import os
 import sys
 import time
