@@ -23,15 +23,7 @@ generation_config = {
     "max_output_tokens": 1024,
 }
 
-model = genai.GenerativeModel(
-    model_name='models/gemini-1.5-flash',
-    generation_config=generation_config
-)
-
-
-    
-    generation_config=generation_config
-)
+model = genai.GenerativeModel(model_name='models/gemini-1.5-flash', 
 
 class MemoryCore:
     def __init__(self, db_path):
