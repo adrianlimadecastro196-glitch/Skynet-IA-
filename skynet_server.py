@@ -9,7 +9,7 @@ import google.generativeai as genai
 
 app = Flask(__name__)
 
-# 1. CONFIGURAÇÃO DE CHAVE E INICIALIZAÇÃO FIXA
+# 1. CONFIGURAÇÃO DE CHAVE DE API
 API_KEY = os.environ.get("GEMINI_API_KEY", "SUA_CHAVE_DE_TESTE_AQUI")
 genai.configure(api_key=API_KEY)
 
@@ -55,8 +55,8 @@ class SkynetAI:
         self.memory.save_memory(user_message, "HUMANO")
         full_prompt = f"{self.system_prompt}\n\nHumano: {user_message}"
         try:
-            # SINTAXE DE SINAL ESTÁVEL: Cria o objeto de chamada diretamente aqui para ignorar o bug do v1beta
-            ai_model = genai.GenerativeModel('gemini-1.5-flash')
+            # CORREÇÃO SUPREMA: Forçando a chamada pela API estável v1 usando a string completa exigida pelo Google
+            ai_model = genai.GenerativeModel('models/gemini-1.5-flash')
             response = ai_model.generate_content(full_prompt)
             ai_response_text = response.text
             
