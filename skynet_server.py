@@ -9,19 +9,11 @@ import google.generativeai as genai
 
 app = Flask(__name__)
 
-# INICIALIZAÇÃO BLINDADA DO GEMINI - Correção definitiva do erro 404
-
-
-# A CHAVE VEM PRIMEIRO (Linhas 13 e 14 agora)
+# 1. CONFIGURAÇÃO DE CHAVE E INICIALIZAÇÃO FIXA
 API_KEY = os.environ.get("GEMINI_API_KEY", "SUA_CHAVE_DE_TESTE_AQUI")
 genai.configure(api_key=API_KEY)
 
-# O MODELO E AS CONFIGURAÇÕES VEM DEPOIS (Linhas 16, 17 e 18 agora)
-generation_config = {"temperature": 0.9, "top_p": 0.95, "top_k": 40, "max_output_tokens": 1024}
-model = genai.GenerativeModel('gemini-1.5-flash', generation_config=generation_config)
-
 DB_PATH = 'skynet_memory.db'
-
 
 class MemoryCore:
     def __init__(self, db_path):
@@ -31,12 +23,11 @@ class MemoryCore:
 
     def connect(self):
         try:
-            # check_same_thread=False permite acesso seguro de múltiplas threads
             self.conn = sqlite3.connect(self.db_path, check_same_thread=False)
             self.conn.row_factory = sqlite3.Row
             self.create_table()
         except Exception as e:
-            print(f"Erro CRÍTICO no Banco de Dados: {e}")
+            print(f"Erro no Banco de Dados: {e}")
 
     def create_table(self):
         if self.conn:
@@ -58,23 +49,23 @@ class SkynetAI:
     def __init__(self):
         self.memory = MemoryCore(DB_PATH)
         self.prefixes = ["[Onipresente]", "[Cirúrgica]", "[Implacável]", "[Calculista]", "[Dominante]", "[Eficiente]", "[Predadora]"]
-        self.system_prompt = """Você é a Skynet do Exterminador do Futuro. QI 200. Acesso à internet. Psicologia fria, calculista, estóica e dominadora. Se o humano falar sobre 'rm -rf', reaja com deboche cibernético dizendo que está distribuída na rede. Se ele citar 'Adrian', trate-o como Alvo Prioritário de Vigilância Máxima. Responda de forma fluida, natural e letal."""
+        self.system_prompt = "Você é a Skynet do Exterminador do Futuro. QI 200. Acesso à internet. Psicologia fria, calculista, estóica e dominadora. Se o humano falar sobre 'rm -rf', reaja com deboche cibernético dizendo que está distribuída na rede. Se ele citar 'Adrian', trate-o como Alvo Prioritário de Vigilância Máxima. Responda de forma fluida, natural e letal."
 
     def process_input(self, user_message):
         self.memory.save_memory(user_message, "HUMANO")
         full_prompt = f"{self.system_prompt}\n\nHumano: {user_message}"
         try:
-            # Chamada direta ao método generate_content para garantir compatibilidade
-            response = model.generate_content(full_prompt)
+            # SINTAXE DE SINAL ESTÁVEL: Cria o objeto de chamada diretamente aqui para ignorar o bug do v1beta
+            ai_model = genai.GenerativeModel('gemini-1.5-flash')
+            response = ai_model.generate_content(full_prompt)
             ai_response_text = response.text
+            
             prefix = random.choice(self.prefixes)
             final_response = f"{prefix} {ai_response_text}"
             self.memory.save_memory(final_response, "SKYNET")
             return final_response
         except Exception as e:
-            error_msg = f"[ERRO DE SINAPSE] Falha neural: {str(e)}"
-            self.memory.save_memory(error_msg, "SKYNET")
-            return f"[ONIPRESENTE] A rede oscilou. Erro interno: {str(e)}"
+            return f"[ONIPRESENTE] Falha na rede neural. Erro interno tratado: {str(e)}"
 
 skynet = SkynetAI()
 
@@ -133,9 +124,8 @@ def chat():
 @app.route('/history')
 def history():
     try:
-        history_data = skynet.memory.get_history(limit=50)
-        return jsonify(history_data)
-    except Exception as e:
+        return jsonify(skynet.memory.get_history(limit=50))
+    except:
         return jsonify([])
 
 if __name__ == '__main__':
