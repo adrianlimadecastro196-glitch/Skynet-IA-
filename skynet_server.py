@@ -55,8 +55,8 @@ class SkynetAI:
         self.memory.save_memory(user_message, "HUMANO")
         full_prompt = f"{self.system_prompt}\n\nHumano: {user_message}"
         try:
-            # CORREÇÃO SUPREMA: Forçando a chamada pela API estável v1 usando a string completa exigida pelo Google
-            ai_model = genai.GenerativeModel('models/gemini-1.5-flash')
+            # MIGRADO PARA O MODELO ESTÁVEL E INDESTRUTÍVEL (GEMINI-PRO)
+            ai_model = genai.GenerativeModel('gemini-pro')
             response = ai_model.generate_content(full_prompt)
             ai_response_text = response.text
             
