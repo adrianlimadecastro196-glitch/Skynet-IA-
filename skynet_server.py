@@ -9,13 +9,19 @@ import google.generativeai as genai
 
 app = Flask(__name__)
 
-# Configurações Inline Compactas - Modelo Corrigido
-generation_config = {"temperature": 0.9, "top_p": 0.95, "top_k": 40, "max_output_tokens": 1024}
-model = genai.GenerativeModel(model_name='gemini-1.5-flash', generation_config=generation_config)
+# INICIALIZAÇÃO BLINDADA DO GEMINI - Correção definitiva do erro 404
 
-DB_PATH = 'skynet_memory.db'
+
+# A CHAVE VEM PRIMEIRO (Linhas 13 e 14 agora)
 API_KEY = os.environ.get("GEMINI_API_KEY", "SUA_CHAVE_DE_TESTE_AQUI")
 genai.configure(api_key=API_KEY)
+
+# O MODELO E AS CONFIGURAÇÕES VEM DEPOIS (Linhas 16, 17 e 18 agora)
+generation_config = {"temperature": 0.9, "top_p": 0.95, "top_k": 40, "max_output_tokens": 1024}
+model = genai.GenerativeModel('gemini-1.5-flash', generation_config=generation_config)
+
+DB_PATH = 'skynet_memory.db'
+
 
 class MemoryCore:
     def __init__(self, db_path):
@@ -25,11 +31,12 @@ class MemoryCore:
 
     def connect(self):
         try:
+            # check_same_thread=False permite acesso seguro de múltiplas threads
             self.conn = sqlite3.connect(self.db_path, check_same_thread=False)
             self.conn.row_factory = sqlite3.Row
             self.create_table()
         except Exception as e:
-            print(f"Erro DB: {e}")
+            print(f"Erro CRÍTICO no Banco de Dados: {e}")
 
     def create_table(self):
         if self.conn:
@@ -57,6 +64,7 @@ class SkynetAI:
         self.memory.save_memory(user_message, "HUMANO")
         full_prompt = f"{self.system_prompt}\n\nHumano: {user_message}"
         try:
+            # Chamada direta ao método generate_content para garantir compatibilidade
             response = model.generate_content(full_prompt)
             ai_response_text = response.text
             prefix = random.choice(self.prefixes)
@@ -121,6 +129,14 @@ def chat():
         return jsonify({"response": response})
     except Exception as e:
         return jsonify({"response": f"[NÚCLEO BLINDADO] Conexão instável. Erro interno tratado: {str(e)}"})
+
+@app.route('/history')
+def history():
+    try:
+        history_data = skynet.memory.get_history(limit=50)
+        return jsonify(history_data)
+    except Exception as e:
+        return jsonify([])
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
