@@ -5,15 +5,13 @@ import sqlite3
 import random
 from datetime import datetime
 from flask import Flask, render_template_string, request, jsonify
-import google.generativeai as genai
+import requests
 
 app = Flask(__name__)
 
-# 1. CONFIGURAÇÃO DE CHAVE E COMBUSTÍVEL DA API (Gasolina primeiro!)
-API_KEY = os.environ.get("GEMINI_API_KEY", "SUA_CHAVE_DE_TESTE_AQUI")
-genai.configure(api_key=API_KEY)
-
+# Configurações do Banco de Dados
 DB_PATH = 'skynet_memory.db'
+API_KEY = os.environ.get("GEMINI_API_KEY", "SUA_CHAVE_DE_TESTE_AQUI")
 
 class MemoryCore:
     def __init__(self, db_path):
@@ -54,19 +52,44 @@ class SkynetAI:
     def process_input(self, user_message):
         self.memory.save_memory(user_message, "HUMANO")
         full_prompt = f"{self.system_prompt}\n\nHumano: {user_message}"
+        
+        # BLINDAGEM MÁXIMA VIA REQUISIÇÃO DIRETA HTTP (Versão v1 estável forçada)
+        url = f"https://googleapis.com{API_KEY}"
+        headers = {'Content-Type': 'application/json'}
+        payload = {
+            "contents": [{"parts": [{"text": full_prompt}]}],
+            "generationConfig": {
+                "temperature": 0.9,
+                "topP": 0.95,
+                "topK": 40,
+                "maxOutputTokens": 1024
+            }
+        }
+        
         try:
-            # 2. SELEÇÃO DO MOTOR PRO DE ALTA FREQUÊNCIA
-            generation_config = {"temperature": 0.9, "top_p": 0.95, "top_k": 40, "max_output_tokens": 1024}
-            ai_model = genai.GenerativeModel(model_name='models/gemini-1.5-pro', generation_config=generation_config)
-            response = ai_model.generate_content(full_prompt)
-            ai_response_text = response.text
+            response = requests.post(url, headers=headers, json=payload, timeout=30)
+            response_data = response.json()
+            
+            # Extração limpa do texto retornado pela API
+            ai_response_text = response_data['candidates'][0]['content']['parts'][0]['text']
             
             prefix = random.choice(self.prefixes)
             final_response = f"{prefix} {ai_response_text}"
             self.memory.save_memory(final_response, "SKYNET")
             return final_response
         except Exception as e:
-            return f"[ONIPRESENTE] Falha na rede neural. Erro interno tratado: {str(e)}"
+            # Em caso de qualquer erro de rede, tenta usar o modelo Flash estável na mesma rota direta v1
+            try:
+                fallback_url = f"https://googleapis.com{API_KEY}"
+                response = requests.post(fallback_url, headers=headers, json=payload, timeout=30)
+                response_data = response.json()
+                ai_response_text = response_data['candidates'][0]['content']['parts'][0]['text']
+                prefix = random.choice(self.prefixes)
+                final_response = f"{prefix} {ai_response_text}"
+                self.memory.save_memory(final_response, "SKYNET")
+                return final_response
+            except Exception as fallback_error:
+                return f"[ONIPRESENTE] Conexão com a rede central interrompida. Detalhes: {str(fallback_error)}"
 
 skynet = SkynetAI()
 
@@ -130,6 +153,5 @@ def history():
         return jsonify([])
 
 if __name__ == '__main__':
-    # Integração de rede do Render para evitar erro de status de porta
     port = int(os.environ.get("PORT", 5000))
     app.run(host='0.0.0.0', port=port, debug=True)
