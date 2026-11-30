@@ -9,7 +9,7 @@ import google.generativeai as genai
 
 app = Flask(__name__)
 
-# 1. CONFIGURAÇÃO DE CHAVE E FORÇAMENTO DE API ESTÁVEL
+# 1. CONFIGURAÇÃO DE CHAVE E COMBUSTÍVEL DA API (Gasolina primeiro!)
 API_KEY = os.environ.get("GEMINI_API_KEY", "SUA_CHAVE_DE_TESTE_AQUI")
 genai.configure(api_key=API_KEY)
 
@@ -55,9 +55,9 @@ class SkynetAI:
         self.memory.save_memory(user_message, "HUMANO")
         full_prompt = f"{self.system_prompt}\n\nHumano: {user_message}"
         try:
-            # BLINDAGEM DE ROTA: Forçando a chamada direta com a string de modelo completa exigida pelo Google
+            # 2. SELEÇÃO DO MOTOR PRO DE ALTA FREQUÊNCIA
             generation_config = {"temperature": 0.9, "top_p": 0.95, "top_k": 40, "max_output_tokens": 1024}
-            ai_model = genai.GenerativeModel(model_name='models/gemini-1.5-flash', generation_config=generation_config)
+            ai_model = genai.GenerativeModel(model_name='models/gemini-1.5-pro', generation_config=generation_config)
             response = ai_model.generate_content(full_prompt)
             ai_response_text = response.text
             
@@ -106,7 +106,6 @@ window.onload=function(){fetch('/history').then(r=>r.json()).then(data=>{data.re
 </body>
 </html>"""
 
-@app.key = '/'
 @app.route('/')
 def index():
     return render_template_string(TEMPLATE)
@@ -131,4 +130,6 @@ def history():
         return jsonify([])
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    # Integração de rede do Render para evitar erro de status de porta
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host='0.0.0.0', port=port, debug=True)
