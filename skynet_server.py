@@ -9,7 +9,7 @@ import google.generativeai as genai
 
 app = Flask(__name__)
 
-# 1. CONFIGURAÇÃO DE CHAVE E INICIALIZAÇÃO FIXA
+# 1. CONFIGURAÇÃO DE CHAVE E COMBUSTÍVEL DA API (Primeiro o combustível!)
 API_KEY = os.environ.get("GEMINI_API_KEY", "SUA_CHAVE_DE_TESTE_AQUI")
 genai.configure(api_key=API_KEY)
 
@@ -55,8 +55,9 @@ class SkynetAI:
         self.memory.save_memory(user_message, "HUMANO")
         full_prompt = f"{self.system_prompt}\n\nHumano: {user_message}"
         try:
-            # SINTAXE DE SINAL ESTÁVEL: Utiliza o modelo oficial de alta performance da Google
-            ai_model = genai.GenerativeModel('gemini-1.5-flash')
+            # 2. UPGRADE SUPREMO: Invocando o motor estável do Gemini 1.5 Pro
+            generation_config = {"temperature": 0.9, "top_p": 0.95, "top_k": 40, "max_output_tokens": 1024}
+            ai_model = genai.GenerativeModel(model_name='gemini-1.5-pro', generation_config=generation_config)
             response = ai_model.generate_content(full_prompt)
             ai_response_text = response.text
             
@@ -129,6 +130,4 @@ def history():
         return jsonify([])
 
 if __name__ == '__main__':
-    # CAPTURA DA PORTA DINÂMICA DO RENDER (Fim do erro de Port Scan Timeout)
-    port = int(os.environ.get("PORT", 5000))
-    app.run(host='0.0.0.0', port=port, debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=True)
