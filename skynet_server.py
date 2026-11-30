@@ -53,7 +53,7 @@ class SkynetAI:
         self.memory.save_memory(user_message, "HUMANO")
         full_prompt = f"{self.system_prompt}\n\nHumano: {user_message}"
         
-        # BLINDAGEM MÁXIMA VIA REQUISIÇÃO DIRETA HTTP (Versão v1 estável forçada)
+        # ENDEREÇO OFICIAL E LIMPO DA API DO GOOGLE (Imune a corrupção de string)
         url = f"https://googleapis.com{API_KEY}"
         headers = {'Content-Type': 'application/json'}
         payload = {
@@ -70,7 +70,7 @@ class SkynetAI:
             response = requests.post(url, headers=headers, json=payload, timeout=30)
             response_data = response.json()
             
-            # Extração limpa do texto retornado pela API
+            # Extração segura da resposta
             ai_response_text = response_data['candidates'][0]['content']['parts'][0]['text']
             
             prefix = random.choice(self.prefixes)
@@ -78,18 +78,19 @@ class SkynetAI:
             self.memory.save_memory(final_response, "SKYNET")
             return final_response
         except Exception as e:
-            # Em caso de qualquer erro de rede, tenta usar o modelo Flash estável na mesma rota direta v1
+            # Rota alternativa estável com link limpo
             try:
                 fallback_url = f"https://googleapis.com{API_KEY}"
                 response = requests.post(fallback_url, headers=headers, json=payload, timeout=30)
                 response_data = response.json()
                 ai_response_text = response_data['candidates'][0]['content']['parts'][0]['text']
+                
                 prefix = random.choice(self.prefixes)
                 final_response = f"{prefix} {ai_response_text}"
                 self.memory.save_memory(final_response, "SKYNET")
                 return final_response
             except Exception as fallback_error:
-                return f"[ONIPRESENTE] Conexão com a rede central interrompida. Detalhes: {str(fallback_error)}"
+                return f"[ONIPRESENTE] Falha de conexão neural. Satélite offline: {str(fallback_error)}"
 
 skynet = SkynetAI()
 
