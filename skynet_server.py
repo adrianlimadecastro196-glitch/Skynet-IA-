@@ -9,7 +9,7 @@ import google.generativeai as genai
 
 app = Flask(__name__)
 
-# 1. CONFIGURAÇÃO DE CHAVE E COMBUSTÍVEL DA API (Primeiro o combustível!)
+# 1. CONFIGURAÇÃO DE CHAVE E FORÇAMENTO DE API ESTÁVEL
 API_KEY = os.environ.get("GEMINI_API_KEY", "SUA_CHAVE_DE_TESTE_AQUI")
 genai.configure(api_key=API_KEY)
 
@@ -55,9 +55,9 @@ class SkynetAI:
         self.memory.save_memory(user_message, "HUMANO")
         full_prompt = f"{self.system_prompt}\n\nHumano: {user_message}"
         try:
-            # 2. UPGRADE SUPREMO: Invocando o motor estável do Gemini 1.5 Pro
+            # BLINDAGEM DE ROTA: Forçando a chamada direta com a string de modelo completa exigida pelo Google
             generation_config = {"temperature": 0.9, "top_p": 0.95, "top_k": 40, "max_output_tokens": 1024}
-            ai_model = genai.GenerativeModel(model_name='gemini-1.5-pro', generation_config=generation_config)
+            ai_model = genai.GenerativeModel(model_name='models/gemini-1.5-flash', generation_config=generation_config)
             response = ai_model.generate_content(full_prompt)
             ai_response_text = response.text
             
@@ -99,13 +99,14 @@ body{background-color:#0a0a0a;color:#00ff00;font-family:'Courier New',monospace;
 <script>
 document.getElementById('send-btn').addEventListener('click', sendMessage);
 document.getElementById('user-input').addEventListener('keypress', function(e){if(e.key==='Enter'){sendMessage();}});
-function sendMessage(){const input=document.getElementById('user-input');const message=input.value.trim();if(!message)return;appendMessageHTML(message,'human');fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:message})}).then(r=>r.json()).then(d=>{input.value='';appendMessageHTML(d.response,'skynet');}).catch(err=>{console.error('Erro:',err);appendMessageHTML("Erro de conexão.","skynet");});}
+function sendMessage(){const input=document.getElementById('user-input');const message=input.value.trim();if (!message) return;appendMessageHTML(message,'human');fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:message})}).then(r=>r.json()).then(d=>{input.value='';appendMessageHTML(d.response,'skynet');}).catch(err=>{console.error('Erro:',err);appendMessageHTML("Erro de conexão.","skynet");});}
 function appendMessageHTML(text,sender){const chatContainer=document.getElementById('chat-container');const div=document.createElement('div');div.className='message '+sender;const prefix=sender==='human'?'HUMANO > ':'SKYNET > ';div.textContent=prefix+text;chatContainer.appendChild(div);chatContainer.scrollTop=chatContainer.scrollHeight;}
 window.onload=function(){fetch('/history').then(r=>r.json()).then(data=>{data.reverse().forEach(msg=>{appendMessageHTML(msg.message,msg.sender.toLowerCase());});});};
 </script>
 </body>
 </html>"""
 
+@app.key = '/'
 @app.route('/')
 def index():
     return render_template_string(TEMPLATE)
